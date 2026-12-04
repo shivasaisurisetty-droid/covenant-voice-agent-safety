@@ -1,0 +1,11 @@
+[project]
+name = "voiceaudit"
+version = "1.0.0"
+description = "Streaming safety & invariant verification for autonomous voice agents"
+requires-python = ">=3.12"
+dependencies = []            # runtime is pure standard library on purpose
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "tests"]
+testpaths = ["tests"]
+addopts = "-q"

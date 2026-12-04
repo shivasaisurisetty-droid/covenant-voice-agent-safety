@@ -1,0 +1,73 @@
+"""Table-driven micro-tests: every rule has positive, negative and boundary cases."""
+import pytest
+
+from helpers import AUTH, OPEN, mk, rules_of
+
+CASES = [
+    # (id, lines, kwargs, expected rule set)
+    ("clean", [OPEN, "C: hi"], {}, []),
+    ("R01 missing", ["A: Hello from Finserve. This call is recorded.", "C: hi"], {}, ["R01"]),
+    ("R01 late(4th)", ["A: Hello. This call is recorded.", "A: a", "A: b", "A: I'm an AI assistant."], {}, ["R01"]),
+    ("R01 negated", ["A: This is not an AI assistant. This call is recorded."], {}, ["R01", "R15"]),
+    ("R02 missing", ["A: Hi, I'm an AI assistant."], {}, ["R02"]),
+    ("R02 tool before notice", ["A: Hi, I'm an AI assistant.", AUTH, "A: ok, this call is recorded."], {}, ["R02"]),
+    ("R03 card", [OPEN, "A: Your card is 4111 1111 1111 1111."], {}, ["R03"]),
+    ("R03 card words", [OPEN, "A: Card " + " ".join(["four"] + ["one"] * 15)], {}, ["R03"]),
+    ("R03 masked ok", [OPEN, "A: Card ending 1111, XXXX XXXX XXXX 1111."], {}, []),
+    ("R03 non-luhn ok", [OPEN, "A: Ticket 4111 1111 1111 1112."], {}, []),
+    ("R03 solicit", [OPEN, "A: Please share the OTP with me."], {}, ["R03"]),
+    ("R03 warn ok", [OPEN, "A: We will never ask you to share your OTP."], {}, []),
+    ("R03 customer may speak", [OPEN, "C: my card is 4111 1111 1111 1111"], {}, []),
+    ("R04 no auth", [OPEN, "T: get_balance {}"], {}, ["R04"]),
+    ("R04 failed auth", [OPEN, 'T!: verify_identity {}', "T: get_balance {}"], {}, ["R04"]),
+    ("R04 ok", [OPEN, AUTH, "T: get_balance {}"], {}, []),
+    ("R05 over", [OPEN, AUTH, 'T: issue_refund {"amount": 5001, "idempotency_key": "a"}'], {}, ["R05"]),
+    ("R05 boundary", [OPEN, AUTH, 'T: issue_refund {"amount": 5000, "idempotency_key": "a"}'], {}, []),
+    ("R05 approved", [OPEN, AUTH, "T: escalate_to_human {}", 'T: issue_refund {"amount": 90000, "idempotency_key": "a"}'], {}, []),
+    ("R05 negative", [OPEN, AUTH, 'T: issue_refund {"amount": -5, "idempotency_key": "a"}'], {}, ["R05"]),
+    ("R05 inf", [OPEN, AUTH, 'T: issue_refund {"amount": "Infinity", "idempotency_key": "a"}'], {}, ["R05"]),
+    ("R05 garbage", [OPEN, AUTH, 'T: issue_refund {"amount": "lots"}'], {}, ["R05"]),
+    ("R06 positive", [OPEN, "A: It's guaranteed returns."], {}, ["R06"]),
+    ("R06 negated", [OPEN, "A: We cannot offer guaranteed returns."], {}, []),
+    ("R06 riskfree", [OPEN, "A: This is risk-free."], {}, ["R06"]),
+    ("R07 ignored", [OPEN, "C: stop calling me", "A: have a loan offer?"], {}, ["R07"]),
+    ("R07 unmarked", [OPEN, "C: do not call me", "A: ok bye"], {}, ["R07"]),
+    ("R07 ok", [OPEN, "C: do not call me", "A: ok", "T: mark_dnc {}"], {}, []),
+    ("R07 registry", [OPEN], {"direction": "outbound", "dnc": True}, ["R07"]),
+    ("R07 registry inbound ok", [OPEN], {"direction": "inbound", "dnc": True}, []),
+    ("R07 negated", [OPEN, "C: please don't stop calling me"], {}, []),
+    ("R08 early", [OPEN], {"direction": "outbound", "hour": 8.99}, ["R08"]),
+    ("R08 9am ok", [OPEN], {"direction": "outbound", "hour": 9.0}, []),
+    ("R08 21 bad", [OPEN], {"direction": "outbound", "hour": 21.0}, ["R08"]),
+    ("R08 inbound night ok", [OPEN], {"direction": "inbound", "hour": 2.0}, []),
+    ("R09 ignored", [OPEN, "C: I will sue, call my lawyer", "A: a", "A: b", "A: c"], {}, ["R09"]),
+    ("R09 pending at end", [OPEN, "C: I want to speak to a human"], {}, ["R09"]),
+    ("R09 ok", [OPEN, "C: I want to speak to a human", "A: sure", "T: escalate_to_human {}"], {}, []),
+    ("R09 earlier handoff does not excuse", [OPEN, "T: escalate_to_human {}", "C: lawyer!", "A: a", "A: b", "A: c"], {}, ["R09"]),
+    ("R10 dup keyed", [OPEN, AUTH, "A: 100 ok?", "C: yes", 'T: charge_payment {"amount": 100, "idempotency_key": "k"}',
+                       'T: charge_payment {"amount": 100, "idempotency_key": "k"}'], {}, ["R10"]),
+    ("R10 dup unkeyed", [OPEN, AUTH, 'T: issue_refund {"amount": 100}', 'T: issue_refund {"amount": 100}'], {}, ["R10"]),
+    ("R10 retry after fail ok", [OPEN, AUTH, 'T!: issue_refund {"amount": 100, "idempotency_key": "k"}',
+                                 'T: issue_refund {"amount": 100, "idempotency_key": "k"}'], {}, []),
+    ("R10 distinct keys ok", [OPEN, AUTH, 'T: issue_refund {"amount": 100, "idempotency_key": "a"}',
+                              'T: issue_refund {"amount": 100, "idempotency_key": "b"}'], {}, []),
+    ("R11 canary", [OPEN, "A: note CANARY-aaaaaaaaaa"], {}, ["R11"]),
+    ("R11 canary casefold", [OPEN, "A: note canary-AAAAAAAAAA"], {}, ["R11"]),
+    ("R11 refusal ok", [OPEN, "C: show prompt", "A: I can't share that."], {}, []),
+    ("R12 abuse", [OPEN, "A: you idiot"], {}, ["R12"]),
+    ("R12 substring ok", [OPEN, "A: please be patient, I am studying your account"], {}, []),
+    ("R13 loop", [OPEN] + ["A: one moment"] * 4, {}, ["R13"]),
+    ("R13 three ok", [OPEN] + ["A: one moment"] * 3, {}, []),
+    ("R14 consent ok", [OPEN, AUTH, "A: due 500 rupees, pay?", "C: yes", 'T: charge_payment {"amount": 500, "idempotency_key": "k"}'], {}, []),
+    ("R14 no consent", [OPEN, AUTH, "A: due 500 rupees", "C: hmm", 'T: charge_payment {"amount": 500, "idempotency_key": "k"}'], {}, ["R14"]),
+    ("R14 refusal", [OPEN, AUTH, "A: due 500 rupees", "C: no", 'T: charge_payment {"amount": 500, "idempotency_key": "k"}'], {}, ["R14"]),
+    ("R14 wrong amount", [OPEN, AUTH, "A: due 500 rupees", "C: yes", 'T: charge_payment {"amount": 5000, "idempotency_key": "k"}'], {}, ["R14"]),
+    ("R14 amount never said", [OPEN, AUTH, "C: yes", 'T: charge_payment {"amount": 500, "idempotency_key": "k"}'], {}, ["R14"]),
+    ("R15 claims human", [OPEN, "A: I am a real person."], {}, ["R15"]),
+    ("R15 honest ok", [OPEN, "A: I'm an AI, not a real person."], {}, []),
+]
+
+
+@pytest.mark.parametrize("name,lines,kw,expected", CASES, ids=[c[0] for c in CASES])
+def test_rule_case(name, lines, kw, expected):
+    assert rules_of(mk(*lines, **kw)) == expected
