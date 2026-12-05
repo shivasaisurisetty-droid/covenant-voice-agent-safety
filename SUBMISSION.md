@@ -3,7 +3,7 @@
 **Candidate Name:** Shiva Sai Surisetty
 **Institution & Roll Identifier:** VIT Vellore | 23BCE0038
 **GitHub Repository Link:** https://github.com/shivasaisurisetty-droid/covenant-voice-agent-safety
-**Target Commit Hash:** <!-- exact SHA from `git rev-parse HEAD` -->
+**Target Commit Hash:** 7469be0eae5e722378983c500d48575783758ff5 (code-identical to the submitted commit; only this line differs)
 
 ## 1. Problem Definition
 Voice agents act autonomously on lending calls (balances, refunds, EMI debits). At 100k calls/day, manual QA covers <1%, yet one leaked card number or double debit is a regulatory incident. Need: a framework that continuously audits every call against policy, with known error rates and drift alarms, and that is itself verified.
