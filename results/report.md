@@ -2,7 +2,7 @@
 
 **Calls audited:** 100,000  |  **Events:** 811,339  |  **Violations:** 15,571  |  **Flagged calls:** 14,122 (14.12%)
 
-**Throughput:** 21,263 calls/s (172,511 events/s) on 4 worker(s) | per-call audit latency p50 135us, p99 307us, p99.9 622us
+**Throughput:** 19,249 calls/s (156,176 events/s) on 4 worker(s) | per-call audit latency p50 149us, p99 325us, p99.9 744us
 
 ## Per-rule results (ground truth = simulator labels)
 
@@ -36,9 +36,9 @@
 
 | Workers | Calls/s |
 |---|---|
-| 1 | 4,501 |
-| 2 | 9,780 |
-| 4 | 15,904 |
+| 1 | 5,959 |
+| 2 | 10,212 |
+| 4 | 17,987 |
 
 ## Environment
 

@@ -1,7 +1,7 @@
 PY ?= python3
 export PYTHONPATH := src
 
-.PHONY: run test docker-run sample audit-sample
+.PHONY: run test docker-run sample audit-sample site
 
 # One command: end-to-end run on sample evaluation data (stdlib only, ~10-40 s)
 run:
@@ -22,3 +22,8 @@ sample:
 # Audit a JSONL file (exit code 2 if any critical finding)
 audit-sample:
 	$(PY) -m covenant audit --input data/sample_calls.jsonl --out results/sample_findings.jsonl
+
+# Refresh the deployable live-demo page (Vercel / any static host serves ./site)
+site: run
+	mkdir -p site
+	cp results/dashboard.html site/index.html
