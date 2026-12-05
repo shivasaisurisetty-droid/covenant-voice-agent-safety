@@ -8,7 +8,7 @@
 
 ![Covenant dashboard](docs/dashboard-top.png)
 
-**Live demo:** <!-- paste your Vercel URL here after deploying, e.g. https://covenant-demo.vercel.app -->
+**Live demo:** https://covenant-voice-agent-safety.vercel.app/
 
 ---
 
@@ -179,7 +179,7 @@ The dashboard is a single static file, so deployment needs no build step.
 
 1. Refresh it after any change: `make site` (re-runs the audit and copies the dashboard to `site/index.html`).
 2. In Vercel: **Add New → Project →** import this repository. The included `vercel.json` sets the output directory to `site/`, so keep the framework preset as **Other** and leave the build command empty.
-3. Paste the resulting URL near the top of this README.
+3. Paste the resulting URL near the top of this README (current deployment: https://covenant-voice-agent-safety.vercel.app/).
 
 ## Design decisions & limitations
 
