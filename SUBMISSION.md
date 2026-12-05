@@ -1,7 +1,7 @@
 # Problem 4 – AI Voice Agent Safety & Invariant Verification — "Covenant"
 
-**Candidate Name:** Shiva Sai (Lucky) <!-- add surname -->
-**Institution & Roll Identifier:** <!-- College Name | Roll Number -->
+**Candidate Name:** Shiva Sai Surisetty
+**Institution & Roll Identifier:** <!-- College Name --> | 23BCE0038
 **GitHub Repository Link:** https://github.com/shivasaisurisetty-droid/covenant-voice-agent-safety
 **Target Commit Hash:** <!-- exact SHA from `git rev-parse HEAD` -->
 
