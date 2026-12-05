@@ -32,7 +32,7 @@ Edge/adversarial cases: refund at exactly the limit, `NaN`/`Infinity`/negative a
 
 ## 6. Empirical Benchmarks
 Env: Python 3.13, 4 vCPU container, seed 7, synthetic traffic (~14% of calls carry a violation, 35% of those obfuscated, 25% carry benign adversarial noise).
-* 100,000 calls / 811,339 events / 15,571 findings; full run ≈10–13 s → **21–28k calls/s** (varies with machine load; committed run: 21,263). Per-call latency p50 ≈110–135 µs, p99 ≈220–310 µs. Workers 1→2→4: 4.5k → 9.8k → 15.9k calls/s.
+* 100,000 calls / 811,339 events / 15,571 findings; full run ≈10–13 s → **≈20–28k calls/s** (varies with machine load; committed run: 20,518). Per-call latency p50 ≈110–140 µs, p99 ≈220–320 µs. Workers 1→2→4: 6.1k → 10.8k → 14.8k calls/s.
 * All 15 rules: precision = recall = 1.000 vs simulator labels (0 FP / 0 FN).
 * **Hand-written holdout (41 cases, new phrasing, tricky negatives): 41/41.** Fully obfuscated violations: recall 1.000, precision 1.000.
 * Drift: 0.8%→12% rule regression alarmed with 0-batch delay; no false alarms.

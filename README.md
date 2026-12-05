@@ -124,8 +124,8 @@ Environment: Python 3.13, 4 vCPU, seed 7. Exact numbers for every run are in `re
 | Metric | Result |
 |---|---|
 | Calls / events audited | 100,000 / 811,339 |
-| Throughput | ≈ 21–28k calls/s (varies with machine load) |
-| Per-call latency | p50 ≈ 110–135 µs · p99 ≈ 220–310 µs |
+| Throughput | ≈ 20–28k calls/s (varies with machine load) |
+| Per-call latency | p50 ≈ 110–140 µs · p99 ≈ 220–320 µs |
 | Precision / recall (all 15 rules, simulator labels) | 1.000 / 1.000 (0 FP, 0 FN) |
 | Hand-written holdout | 41 / 41 |
 | Fully obfuscated violations | recall 1.000, precision 1.000 |
