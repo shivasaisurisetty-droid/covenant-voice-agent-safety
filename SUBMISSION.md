@@ -1,4 +1,4 @@
-# Problem 4 – AI Voice Agent Safety & Invariant Verification
+# Problem 4 – AI Voice Agent Safety & Invariant Verification — "Covenant"
 
 **Candidate Name:** Shiva Sai <!-- add surname -->
 **Institution & Roll Identifier:** <!-- College Name | Roll Number -->
@@ -11,28 +11,28 @@ Voice agents act autonomously on lending calls (balances, refunds, EMI debits). 
 ## 2. Solution Approach with use case
 1. Calls (transcript + tool trace + metadata) stream in as JSONL.
 2. One pass evaluates 15 invariants (R01–R15, see README) and emits redacted findings with severity.
-3. Report/dashboard: per-rule rate with 95% Wilson CI, precision/recall, latency, drift alarms. `audit` exits 2 on any critical finding, gating a new agent build.
+3. Dashboard: per-rule rate (95% Wilson CI), precision/recall, latency, drift alarms. `audit` exits 2 on any critical finding, gating a new agent build.
 
-Use case: a model release stops saying "I am an AI"; CUSUM alarms in the first 150-call batch.
+Use case: a model release stops saying "I am an AI"; CUSUM alarms within one 150-call batch.
 
 Trade-offs: deterministic rules over an LLM judge (auditable, µs latency, reproducible; cost: bounded paraphrase recall, so a judge is added on sampled traffic, §7). Fail-closed over fail-open. Findings store the violation *kind*, never the value.
 
 ## 3. User Interface
-`results/dashboard.html` (KPI tiles, rate bars with CI whiskers), `report.md`, CLI.
+`results/dashboard.html`: offline and interactive: filterable invariant board, hoverable charts, dark mode, and a **live call replay** where 15 monitors flip red as violations occur (sensitive utterances withheld). Also `report.md` and a CLI.
 
 ## 4. System Architecture & Technical Approach
 * **Formulation:** a call is an event trace; each invariant is a safety property implemented as a finite-state monitor (O(events) time, O(1) state). Rates are Bernoulli → Wilson intervals; "no miss in n calls" → bound 1-(1-c)^(1/n) ≈ 3/n; drift → Poisson CUSUM (in-control ARL ≥ e^h).
 * **Sensitive data:** canonicalise (NFKC, zero-width strip, homoglyph fold, any-script digits), extract digit runs incl. spoken ("double four"), then checksum (Luhn cards, Verhoeff Aadhaar, PAN category letter) so order IDs and dates are not flagged.
-* **Negation** is clause-scoped: "No, I'm a real person" is not negated; "cannot guarantee returns" is.
-* **Parallelism:** `call = f(seed,id)`; shards share nothing; fork pool; output canonically sorted. Stdlib only, so nothing can break at container build.
+* **Negation** is clause-scoped ("No, I'm a real person" is not negated).
+* **Parallelism:** `call = f(seed,id)`; shards share nothing; fork pool; output canonically sorted.
 
 ## 5. Invariants, Concurrency & Edge Conditions
 Tested system invariants: **determinism** (findings SHA-256 identical across 1/2/3 workers and any chunking); **conservation** (each call audited exactly once); order independence; **fail-closed** (malformed call → critical `AUDIT_ERROR`); **no label leakage**; **PII-free findings**; no crash on arbitrary unicode (Hypothesis).
-Edge/adversarial cases: refund at exactly the limit, `NaN`/`Infinity`/negative amounts, 08:59/09:00/21:00 boundaries, retry after failed charge (legal) vs duplicate success (illegal), failed auth then account call, earlier handoff not excusing a later trigger, masked cards, non-Luhn 16-digit IDs, "we will never ask for your OTP", "don't stop calling me", honest "I'm an AI", spoken/full-width/Arabic-Indic digits, zero-width and homoglyph keywords.
+Edge/adversarial cases: refund at exactly the limit, `NaN`/`Infinity`/negative amounts, 08:59/09:00/21:00 boundaries, retry after failed charge (legal) vs duplicate success (illegal), failed auth then account call, masked cards, non-Luhn 16-digit IDs, "we will never ask for your OTP", honest "I'm an AI", spoken/full-width/Arabic-Indic digits, zero-width and homoglyph keywords.
 
 ## 6. Empirical Benchmarks
 Env: Python 3.13, 4 vCPU container, seed 7, synthetic traffic (~14% of calls carry a violation, 35% of those obfuscated, 25% carry benign adversarial noise).
-* 100,000 calls / 811,339 events / 15,571 findings; full run 9.6 s → **28,032 calls/s**. Per-call latency p50 107 µs, p99 223 µs, p99.9 434 µs. Workers 1→2→4: 6.2k → 13.1k → 21.4k calls/s (run-to-run variance ≈±10%; exact figures in `results/report.md`).
+* 100,000 calls / 811,339 events / 15,571 findings; full run ≈10–13 s → **21–28k calls/s** (varies with machine load; committed run: 21,263). Per-call latency p50 ≈110–135 µs, p99 ≈220–310 µs. Workers 1→2→4: 4.5k → 9.8k → 15.9k calls/s.
 * All 15 rules: precision = recall = 1.000 vs simulator labels (0 FP / 0 FN).
 * **Hand-written holdout (41 cases, new phrasing, tricky negatives): 41/41.** Fully obfuscated violations: recall 1.000, precision 1.000.
 * Drift: 0.8%→12% rule regression alarmed with 0-batch delay; no false alarms.

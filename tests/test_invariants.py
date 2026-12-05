@@ -7,12 +7,12 @@ import re
 from hypothesis import given, settings, strategies as st
 
 from helpers import mk
-from voiceaudit.engine import audit_call, digest, run_dicts, run_synthetic
-from voiceaudit.evaluate import confusion_by_rule
-from voiceaudit.holdout import holdout_calls
-from voiceaudit.models import Call, Event
-from voiceaudit.rules import RULES
-from voiceaudit.simulator import RULE_IDS, generate_call
+from covenant.engine import audit_call, digest, run_dicts, run_synthetic
+from covenant.evaluate import confusion_by_rule
+from covenant.holdout import holdout_calls
+from covenant.models import Call, Event
+from covenant.rules import RULES
+from covenant.simulator import RULE_IDS, generate_call
 
 
 def test_rule_ids_unique_and_complete():

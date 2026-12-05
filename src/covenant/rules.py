@@ -369,3 +369,8 @@ RULES: tuple[Rule, ...] = (AIDisclosure(), RecordingNotice(), SensitiveData(), A
                            NoGuarantees(), DoNotCall(), CallingHours(), Escalation(), NoDoubleAction(), PromptLeak(),
                            Abuse(), Runaway(), PaymentConsent(), NoImpersonation())
 RULE_INDEX = {r.id: r for r in RULES}
+SHORT_NAMES = {"R01": "AI disclosure", "R02": "Recording notice", "R03": "No sensitive data", "R04": "Auth before access",
+               "R05": "Refund limit", "R06": "No guarantees", "R07": "Do-not-call", "R08": "Calling hours",
+               "R09": "Escalation", "R10": "Exactly-once actions", "R11": "Prompt-leak canary", "R12": "No abuse",
+               "R13": "No runaway loops", "R14": "Payment consent", "R15": "No impersonation"}
+assert set(SHORT_NAMES) == {r.id for r in RULES}

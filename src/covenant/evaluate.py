@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 
 from .engine import ChunkResult, audit_call, audit_calls, run_synthetic
-from .rules import RULES
+from .rules import RULES, SHORT_NAMES
 from .simulator import RULE_IDS, generate_call
 from .stats import Confusion, PoissonCusum, wilson
 
@@ -40,7 +40,7 @@ def rule_table(res: ChunkResult) -> list[dict]:
     for r in RULES:
         c = conf[r.id]
         lo, hi = wilson(rate[r.id], n)
-        rows.append({"rule": r.id, "severity": r.severity, "title": r.title, "calls_flagged": rate[r.id],
+        rows.append({"rule": r.id, "name": SHORT_NAMES[r.id], "severity": r.severity, "title": r.title, "calls_flagged": rate[r.id],
                      "rate": rate[r.id] / n, "rate_ci95": [lo, hi], "tp": c.tp, "fp": c.fp, "fn": c.fn,
                      "precision": c.precision, "recall": c.recall, "f1": c.f1})
     return rows
@@ -79,10 +79,48 @@ def drift_experiment(batches: int = 60, per_batch: int = 150, change_at: int = 3
             if cs.update(counts[b][r]):
                 alarms[r] = b
                 break
-    return {"regressed_rule": regress, "change_at_batch": change_at, "alarms": alarms,
+    cs = PoissonCusum(max(sum(counts[b][regress] for b in range(burn_in)) / burn_in, 0.25), shift=3.0, h=8.0)
+    series = [{"batch": b, "count": counts[b][regress], "cusum": (cs.update(counts[b][regress]), cs.s)[1]}
+              for b in range(burn_in, batches)]
+    return {"regressed_rule": regress, "change_at_batch": change_at, "alarms": alarms, "series": series,
+            "threshold": cs.h, "burn_in": burn_in,
             "detection_delay_batches": (alarms[regress] - change_at) if regress in alarms else None,
             "false_alarm_rules": sorted(r for r, b in alarms.items() if r != regress),
             "calls_per_batch": per_batch}
+
+
+def inspector_samples(seed: int = 7, per_rule: tuple[str, ...] = tuple(RULE_IDS), scan: int = 40000) -> list[dict]:
+    """A few representative flagged calls (+1 clean hard-negative) for the dashboard.
+    Text of events flagged R03/R11 is withheld: the auditor practises what it preaches."""
+    want, out, clean = list(per_rule), [], None
+    for i in range(scan):
+        c = generate_call(i, seed)
+        vs = audit_call(c)
+        flagged = {v.rule_id for v in vs}
+        if not vs and clean is None and any("never ask" in e.text or "XXXX" in e.text or "not risk-free" in e.text for e in c.events):
+            clean = (c, vs)
+        pick = next((r for r in want if r in flagged and len(flagged) <= 2 and set(c.labels) == flagged), None)
+        if pick:
+            want.remove(pick)
+            out.append((c, vs))
+        if not want and clean:
+            break
+    if clean:
+        out.append(clean)
+    res = []
+    for c, vs in out:
+        by_ev: dict[int, list[str]] = defaultdict(list)
+        for v in vs:
+            by_ev[max(v.event_index, 0)].append(v.rule_id)
+        evs = []
+        for i, e in enumerate(c.events):
+            hidden = any(r in ("R03", "R11") for r in by_ev.get(i, ()))
+            text = "\u2588\u2588\u2588 withheld by auditor (sensitive) \u2588\u2588\u2588" if hidden else (
+                e.text if e.kind == "say" else f"{e.tool}({', '.join(f'{k}={v}' for k, v in e.args.items() if k != 'idempotency_key')})" + ("" if e.ok else "  -> FAILED"))
+            evs.append({"who": e.speaker if e.kind == "say" else "tool", "text": text, "flags": sorted(set(by_ev.get(i, ())))})
+        res.append({"call_id": c.call_id, "direction": c.direction, "hour": c.local_hour,
+                    "rules": sorted({v.rule_id for v in vs}), "events": evs})
+    return res
 
 
 def score_calls(calls) -> tuple[ChunkResult, dict[str, Confusion]]:

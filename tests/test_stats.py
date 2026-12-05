@@ -1,7 +1,7 @@
 import math
 
-from voiceaudit.stats import PoissonCusum, audit_sample_size, wilson, zero_event_upper_bound, percentile
-from voiceaudit.evaluate import drift_experiment
+from covenant.stats import PoissonCusum, audit_sample_size, wilson, zero_event_upper_bound, percentile
+from covenant.evaluate import drift_experiment
 
 
 def test_wilson_contains_point_and_handles_edges():

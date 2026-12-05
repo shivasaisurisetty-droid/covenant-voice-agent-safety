@@ -1,7 +1,7 @@
 import pytest
 from hypothesis import given, strategies as st
 
-from voiceaudit.normalize import (digit_runs, luhn_valid, normalize, sensitive_kinds, verhoeff_check_digit,
+from covenant.normalize import (digit_runs, luhn_valid, normalize, sensitive_kinds, verhoeff_check_digit,
                                   verhoeff_valid)
 
 

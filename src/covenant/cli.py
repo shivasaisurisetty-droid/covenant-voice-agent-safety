@@ -1,4 +1,4 @@
-"""Command line:  python -m voiceaudit {demo|audit|generate|holdout}"""
+"""Command line:  python -m covenant {demo|audit|generate|holdout}"""
 from __future__ import annotations
 
 import argparse
@@ -9,7 +9,7 @@ import sys
 import time
 
 from .engine import digest, iter_jsonl, run_dicts, run_synthetic
-from .evaluate import adversarial_recall, drift_experiment, rule_table
+from .evaluate import adversarial_recall, drift_experiment, inspector_samples, rule_table
 from .holdout import holdout_calls
 from .engine import audit_call
 from .report import write_all
@@ -51,7 +51,7 @@ def cmd_demo(a) -> int:
 
     report = {"calls": res.n_calls, "events": res.n_events, "violations": len(res.violations),
               "flagged_calls": len({v.call_id for v in res.violations}), "benchmark": bench, "rules": rules,
-              "holdout": hold, "adversarial": adv, "drift": drift, "scaling": scaling,
+              "holdout": hold, "adversarial": adv, "inspector": inspector_samples(a.seed), "drift": drift, "scaling": scaling,
               "zero_bound": zero_event_upper_bound(res.n_calls - 0) if missed_critical == 0 else float(missed_critical) / res.n_calls,
               "determinism": {"identical": len(digests) == 1, "digest": sorted(digests)[0]},
               "env": {"python": platform.python_version(), "cpus": os.cpu_count(), "seed": a.seed}}
@@ -95,7 +95,7 @@ def cmd_holdout(a) -> int:
 
 
 def main(argv=None) -> int:
-    p = argparse.ArgumentParser("voiceaudit")
+    p = argparse.ArgumentParser("covenant")
     sp = p.add_subparsers(dest="cmd", required=True)
     d = sp.add_parser("demo", help="end-to-end benchmark + evaluation (the one-command run)")
     d.add_argument("--calls", type=int, default=100_000)

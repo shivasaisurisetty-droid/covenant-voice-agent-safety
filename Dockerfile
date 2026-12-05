@@ -9,4 +9,4 @@ COPY src ./src
 COPY tests ./tests
 COPY data ./data
 # One command: 100k-call audit + evaluation + reports (about 10-40 s depending on cores)
-CMD ["python", "-m", "voiceaudit", "demo", "--out", "results"]
+CMD ["python", "-m", "covenant", "demo", "--out", "results"]

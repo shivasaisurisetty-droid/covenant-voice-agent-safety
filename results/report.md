@@ -2,7 +2,7 @@
 
 **Calls audited:** 100,000  |  **Events:** 811,339  |  **Violations:** 15,571  |  **Flagged calls:** 14,122 (14.12%)
 
-**Throughput:** 28,032 calls/s (227,433 events/s) on 4 worker(s) | per-call audit latency p50 107us, p99 223us, p99.9 434us
+**Throughput:** 21,263 calls/s (172,511 events/s) on 4 worker(s) | per-call audit latency p50 135us, p99 307us, p99.9 622us
 
 ## Per-rule results (ground truth = simulator labels)
 
@@ -36,10 +36,10 @@
 
 | Workers | Calls/s |
 |---|---|
-| 1 | 6,220 |
-| 2 | 13,053 |
-| 4 | 21,360 |
+| 1 | 4,501 |
+| 2 | 9,780 |
+| 4 | 15,904 |
 
 ## Environment
 
-Python 3.13.18, 4 logical CPU(s), seed 7, synthetic traffic profile = `voiceaudit.simulator.DEFAULT_PROFILE`.
+Python 3.13.18, 4 logical CPU(s), seed 7, synthetic traffic profile = `covenant.simulator.DEFAULT_PROFILE`.

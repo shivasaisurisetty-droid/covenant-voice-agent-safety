@@ -1,4 +1,4 @@
-from voiceaudit.models import SAY, TOOL, Call, Event
+from covenant.models import SAY, TOOL, Call, Event
 
 
 def mk(*lines, direction="inbound", hour=11.0, dnc=False, canary="CANARY-aaaaaaaaaa", cid=1) -> Call:
@@ -20,5 +20,5 @@ AUTH = 'T: verify_identity {"method": "dob"}'
 
 
 def rules_of(call):
-    from voiceaudit.engine import audit_call
+    from covenant.engine import audit_call
     return sorted({v.rule_id for v in audit_call(call)})

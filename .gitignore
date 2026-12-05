@@ -5,3 +5,5 @@ __pycache__/
 .hypothesis/
 results/violations.jsonl
 results/sample_findings.jsonl
+docs/dashboard-full.png
+docs/dashboard-drawer.png

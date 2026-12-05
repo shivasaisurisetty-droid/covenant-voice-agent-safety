@@ -5,7 +5,7 @@ export PYTHONPATH := src
 
 # One command: end-to-end run on sample evaluation data (stdlib only, ~10-40 s)
 run:
-	$(PY) -m voiceaudit demo --out results
+	$(PY) -m covenant demo --out results
 
 # Unit + invariant + property tests (needs: pip install -r requirements.txt)
 test:
@@ -13,12 +13,12 @@ test:
 
 # Same as `run` inside the pinned container; reports land in ./results
 docker-run:
-	docker build -t voiceaudit . && docker run --rm -v "$(CURDIR)/results:/app/results" voiceaudit
+	docker build -t covenant . && docker run --rm -v "$(CURDIR)/results:/app/results" covenant
 
 # Regenerate the sample JSONL traffic
 sample:
-	$(PY) -m voiceaudit generate --calls 200 --out data/sample_calls.jsonl
+	$(PY) -m covenant generate --calls 200 --out data/sample_calls.jsonl
 
 # Audit a JSONL file (exit code 2 if any critical finding)
 audit-sample:
-	$(PY) -m voiceaudit audit --input data/sample_calls.jsonl --out results/sample_findings.jsonl
+	$(PY) -m covenant audit --input data/sample_calls.jsonl --out results/sample_findings.jsonl

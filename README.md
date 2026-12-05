@@ -1,6 +1,10 @@
-# voiceaudit — Safety & Invariant Verification for Autonomous Voice Agents
+# Covenant — Safety & Invariant Verification for Autonomous Voice Agents
 
 **Yubi Engineering Campus Challenge · Problem 4 – AI Voice Agent Safety & Invariant Verification**
+
+> In credit, a *covenant* is a condition that must never be breached. Covenant turns an agent's policies into exactly that: machine-checked guarantees over every call.
+
+![Covenant dashboard](docs/dashboard-top.png)
 
 A continuous audit framework for a fleet of autonomous voice agents handling **100,000+ calls/day**.
 Every call is checked against **15 machine-verifiable safety invariants** (PII, authentication, payment
@@ -12,22 +16,30 @@ and the auditor itself is verified (determinism, conservation, fail-closed, PII-
 ## Run it (one command)
 
 ```bash
-make run          # ~10 s on 4 cores: audits 100,000 calls, evaluates, writes ./results
+make run          # ~10-15 s on 4 cores: audits 100,000 calls, evaluates, writes ./results
 ```
 ```bash
-make test         # pip install -r requirements.txt first; 90 tests incl. property-based
+make test         # pip install -r requirements.txt first; 93 tests incl. property-based
 ```
 ```bash
 make docker-run   # identical, inside the pinned container (python:3.13.1-slim-bookworm)
 ```
 
-Outputs in `results/`: `report.md` (tables), `report.json` (machine-readable), `dashboard.html` (open in a browser).
+Outputs in `results/`: `report.md` (tables), `report.json` (machine-readable), and **`dashboard.html`** — a single offline file (no CDN, no build) you open in any browser:
 
-Audit your own traffic (JSONL, one call per line — schema in `src/voiceaudit/models.py`); exit code `2` if any critical finding, so it can gate a CI/CD release of a new agent build:
+* **Invariant board** — 15 cards, filter by severity, search (`/`), sort; click one for CI, precision/recall and a real example call.
+* **Measurements** — hoverable charts: rate per rule with Wilson CI, CUSUM drift alarm, throughput scaling, latency percentiles, robustness.
+* **Call inspector (live replay)** — play a call event-by-event while 15 monitors flip from ✓ to ✕; sensitive utterances are withheld by the auditor itself; verdict `BLOCK RELEASE / REVIEW / PASS`.
+* Dark/light theme (`t`), keyboard shortcuts, responsive, print-friendly.
+
+![Call inspector](docs/dashboard-inspector.png)
+![Charts](docs/dashboard-dark-charts.png)
+
+Audit your own traffic (JSONL, one call per line — schema in `src/covenant/models.py`); exit code `2` if any critical finding, so it can gate a CI/CD release of a new agent build:
 
 ```bash
-python -m voiceaudit generate --calls 200 --out data/sample_calls.jsonl
-python -m voiceaudit audit --input data/sample_calls.jsonl --out findings.jsonl
+python -m covenant generate --calls 200 --out data/sample_calls.jsonl
+python -m covenant audit --input data/sample_calls.jsonl --out findings.jsonl
 ```
 
 ## Architecture / execution flow
@@ -60,7 +72,7 @@ python -m voiceaudit audit --input data/sample_calls.jsonl --out findings.jsonl
 | `adversarial.py` | Semantics-preserving attackers (spoken digits, full-width, Arabic-Indic, zero-width, homoglyph, shouting) |
 | `holdout.py` | 41 hand-written, differently-phrased cases (violations + tricky clean calls) |
 | `stats.py` / `evaluate.py` | Wilson CI, rule-of-three bound, Poisson CUSUM, confusion matrices, drift experiment |
-| `report.py` / `cli.py` | Markdown / JSON / HTML dashboard, CLI |
+| `report.py` / `dashboard_template.html` / `cli.py` | Markdown / JSON / interactive HTML dashboard, CLI |
 
 ## The invariants
 

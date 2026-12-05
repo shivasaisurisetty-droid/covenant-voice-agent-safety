@@ -1,5 +1,5 @@
 [project]
-name = "voiceaudit"
+name = "covenant"
 version = "1.0.0"
 description = "Streaming safety & invariant verification for autonomous voice agents"
 requires-python = ">=3.12"

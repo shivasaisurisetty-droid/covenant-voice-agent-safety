@@ -1,9 +1,9 @@
 """Render results as JSON, Markdown and a dependency-free HTML dashboard (inline SVG)."""
 from __future__ import annotations
 
-import html
 import json
 import os
+from pathlib import Path
 
 
 def write_json(path: str, obj: dict) -> None:
@@ -40,38 +40,15 @@ def markdown(r: dict) -> str:
           "", "## Scaling", "", "| Workers | Calls/s |", "|---|---|"]
     L += [f"| {w} | {v:,.0f} |" for w, v in r["scaling"].items()]
     L += ["", "## Environment", "", f"Python {r['env']['python']}, {r['env']['cpus']} logical CPU(s), seed {r['env']['seed']}, "
-          f"synthetic traffic profile = `voiceaudit.simulator.DEFAULT_PROFILE`."]
+          f"synthetic traffic profile = `covenant.simulator.DEFAULT_PROFILE`."]
     return "\n".join(L) + "\n"
 
 
 def dashboard(r: dict) -> str:
-    rows = r["rules"]
-    mx = max((x["rate_ci95"][1] for x in rows), default=1e-9) or 1e-9
-    bars = []
-    for i, x in enumerate(rows):
-        y = 10 + i * 26
-        w = lambda v: 380 * v / mx  # noqa: E731
-        col = {"critical": "#c0392b", "high": "#e67e22", "medium": "#2980b9"}[x["severity"]]
-        bars.append(f'<text x="0" y="{y + 14}" font-size="12">{x["rule"]}</text>'
-                    f'<rect x="40" y="{y}" width="{w(x["rate"]):.1f}" height="18" fill="{col}"/>'
-                    f'<line x1="{40 + w(x["rate_ci95"][0]):.1f}" x2="{40 + w(x["rate_ci95"][1]):.1f}" y1="{y + 9}" y2="{y + 9}" stroke="#222" stroke-width="2"/>'
-                    f'<text x="{40 + w(x["rate_ci95"][1]) + 6:.1f}" y="{y + 14}" font-size="11">{_pct(x["rate"], 2)}</text>')
-    trs = "".join(f"<tr><td>{x['rule']}</td><td>{x['severity']}</td><td>{html.escape(x['title'])}</td><td>{x['calls_flagged']}</td>"
-                  f"<td>{x['precision']:.3f}</td><td>{x['recall']:.3f}</td></tr>" for x in rows)
-    b = r["benchmark"]
-    tiles = [("Calls audited", f"{r['calls']:,}"), ("Throughput", f"{b['calls_per_s']:,.0f}/s"),
-             ("p99 latency", f"{b['p99_us']:.0f} us"), ("Holdout", f"{r['holdout']['passed']}/{r['holdout']['total']}"),
-             ("Evasion recall", f"{r['adversarial']['obfuscated']['recall']:.3f}"), ("Drift delay", f"{r['drift']['detection_delay_batches']} batch")]
-    t = "".join(f'<div class="t"><b>{v}</b><span>{k}</span></div>' for k, v in tiles)
-    return f"""<!doctype html><meta charset="utf-8"><title>Voice-Agent Audit Dashboard</title>
-<style>body{{font:14px system-ui;margin:24px;color:#1b1f23}}.g{{display:flex;gap:12px;flex-wrap:wrap}}
-.t{{border:1px solid #d0d7de;border-radius:8px;padding:12px 16px;min-width:130px}}.t b{{display:block;font-size:22px}}
-.t span{{color:#57606a}}table{{border-collapse:collapse;margin-top:16px}}td,th{{border-bottom:1px solid #eee;padding:4px 10px;text-align:left}}
-h2{{margin-top:28px}}</style>
-<h1>Voice-Agent Safety Audit</h1><div class="g">{t}</div>
-<h2>Violation rate per rule (bar = rate, whisker = 95% Wilson CI; red critical / orange high / blue medium)</h2>
-<svg width="560" height="{20 + 26 * len(rows)}">{''.join(bars)}</svg>
-<h2>Rules</h2><table><tr><th>Rule</th><th>Severity</th><th>Invariant</th><th>Flagged</th><th>Precision</th><th>Recall</th></tr>{trs}</table>"""
+    """Self-contained interactive dashboard: one HTML file, no network, no CDN, no build step."""
+    tpl = (Path(__file__).with_name("dashboard_template.html")).read_text(encoding="utf-8")
+    data = json.dumps(r, separators=(",", ":")).replace("</", "<\\/")
+    return tpl.replace("__DATA__", data)
 
 
 def write_all(outdir: str, r: dict) -> None:
