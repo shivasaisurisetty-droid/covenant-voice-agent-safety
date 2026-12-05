@@ -4,6 +4,8 @@
 
 *Yubi Engineering Campus Challenge · Problem 4 – AI Voice Agent Safety & Invariant Verification*
 
+[![CI](https://github.com/shivasaisurisetty-droid/covenant-voice-agent-safety/actions/workflows/ci.yml/badge.svg)](https://github.com/shivasaisurisetty-droid/covenant-voice-agent-safety/actions/workflows/ci.yml)
+
 > In credit, a *covenant* is a condition that must never be breached. Covenant turns a voice agent's policies into exactly that: machine-checked guarantees over **every** call.
 
 ![Covenant dashboard](docs/dashboard-top.png)

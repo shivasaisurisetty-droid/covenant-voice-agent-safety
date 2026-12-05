@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  tests:
+    name: Tests + one-command run
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: make test
+      - run: make run        # 100k-call audit; exits non-zero if holdout / determinism / critical-recall checks fail
+
+  docker:
+    name: Container build + run
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t covenant .
+      - run: docker run --rm covenant
+      - run: docker run --rm covenant python -m pytest
